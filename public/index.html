@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shop Demo - Products</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="logo">🛍 Shop Demo</div>
+    <nav>
+      <a href="index.html" class="active">Products</a>
+      <a href="cart.html">Cart 🛒</a>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <h1>Discover Our Products</h1>
+    <p>Stylish, affordable, and perfect for you.</p>
+  </section>
+
+  <!-- Product Section -->
+  <main class="container">
+    <h2 class="section-title">Available Products</h2>
+    <div class="grid" id="products"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>© 2025 Shop Demo | Designed for Presentation</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+  <script>
+    // Fetch products from backend
+    fetch("/api/products").then(res => res.json()).then(products => {
+      const grid = document.getElementById("products");
+      products.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.name}">
+          <h3>${p.name}</h3>
+          <p class="price">₹${p.price}</p>
+          <button onclick="addToCart('${p._id}')">Add to Cart</button>
+        `;
+        grid.appendChild(card);
+      });
+    });
+
+    function money(price) {
+      return "₹" + price.toLocaleString();
+    }
+  </script>
+</body>
+</html>

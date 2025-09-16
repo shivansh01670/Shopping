@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Shop Demo - Cart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- ✅ Stripe.js -->
+  <script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+  <header>
+    <h2>Cart</h2>
+    <nav><a href="index.html">Home</a></nav>
+  </header>
+  <div class="container">
+    <h2>Your Cart</h2>
+    <table class="table" id="cartTable">
+      <thead>
+        <tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th>Remove</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div style="margin-top:20px;">
+      <input type="text" id="coupon" placeholder="Enter Coupon">
+      <button onclick="recalculate()">Apply</button>
+    </div>
+
+    <h3 id="summary"></h3>
+    <button class="primary" onclick="checkout()">Proceed to Payment</button>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    let cart = getCart();
+    let totals = null;
+
+    async function recalcTable() {
+      const tbody = document.querySelector("#cartTable tbody");
+      tbody.innerHTML = "";
+      const prod = await fetch("/api/products").then(r=>r.json());
+      for (const c of cart) {
+        const p = prod.find(x => x._id === c.id);
+        tbody.innerHTML += `
+          <tr>
+            <td>${p.name}</td>
+            <td><input type="number" value="${c.qty}" min="1"
+                onchange="updateQty('${c.id}', this.value); cart=getCart(); recalculate();"></td>
+            <td>${money(p.price)}</td>
+            <td>${money(p.price * c.qty)}</td>
+            <td><button onclick="removeFromCart('${c.id}'); cart=getCart(); recalculate();">❌</button></td>
+          </tr>`;
+      }
+    }
+
+    async function recalculate() {
+      await recalcTable();
+      if (cart.length === 0) {
+        document.getElementById("summary").innerText = "Cart is empty.";
+        return;
+      }
+      const coupon = document.getElementById("coupon").value;
+      totals = await postJSON("/api/cart/calculate", { items: cart, couponCode: coupon });
+      document.getElementById("summary").innerText =
+        `Subtotal: ${money(totals.subtotal)} | Discount: ${money(totals.discount)} | Total: ${money(totals.total)}`;
+    }
+
+    async function checkout() {
+      if (!totals) return;
+      const res = await postJSON("/api/payments/create-checkout-session", {
+        items: cart,
+        couponCode: document.getElementById("coupon").value
+      });
+
+      const stripe = Stripe("pk_test_51RxWbAJgUZ7GHq9NQOa3hE4VlNyS9GPi6krZaDZ6NViY9sO7p5FoSbDIFP4XhDeST2qkR6hzRvx5Nq0AnU1S0znn00Jgi9hTZK"); // 🔑 replace with your Stripe Publishable Key
+      await stripe.redirectToCheckout({ sessionId: res.sessionId });
+    }
+
+    recalculate();
+  </script>
+</body>
+</html>
