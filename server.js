@@ -19,7 +19,7 @@ mongoose.connect("mongodb://127.0.0.1:27017/shop", {
 });
 
 // ✅ Stripe setup
-const stripe = Stripe("sk_test_51RxWbAJgUZ7GHq9NGlw9RhLRaDGTu80Ih0LLx2WQSYWOMzt4lFQhbOEtz7WhCn4IvdHgITxsMAtE4hvtVVh5BIbs00Whlj9KIF"); // Replace with your Stripe Secret Key
+// const stripe = Stripe("sk_test_51RxWbAJgUZ7GHq9NGlw9RhLRaDGTu80Ih0LLx2WQSYWOMzt4lFQhbOEtz7WhCn4IvdHgITxsMAtE4hvtVVh5BIbs00Whlj9KIF"); // Replace with your Stripe Secret Key
 
 // ✅ Serve all static files in /public
 app.use(express.static(path.join(__dirname, "public")));
@@ -30,22 +30,20 @@ app.get("/api/products", async (req, res) => {
 });
 
 // --- Cart Calculation ---
-app.post("/api/cart/calculate", async (req, res) => {
-  const { items, couponCode } = req.body;   // 👈 POST body data
-  let subtotal = 0;
-
-  for (const i of items) {
-    const prod = await Product.findById(i.id);
-    subtotal += prod.price * i.qty;
+app.post("/api/cart/calculate",async (req, res) => {
+  const{items,couponCode}=req.body;
+  let subtotal=0;
+  for(const i of items){
+    const prod=await Product.findById(i.id)
+    subtotal += prod.price * i.qty;    
   }
-
-  let discount = 0;
-  if (couponCode) {
-    const coupon = await Coupon.findOne({ code: couponCode });
-    if (coupon) discount = subtotal * (coupon.discountPercent / 100);
+  let discount=0;
+  if(couponCode){
+     const coupon = await Coupon.findOne({ code: couponCode });
+     if (coupon) discount = subtotal * (coupon.discountPercent / 100);
   }
+  res.json({ subtotal, discount, total: subtotal - discount }); 
 
-  res.json({ subtotal, discount, total: subtotal - discount });
 });
 
 
